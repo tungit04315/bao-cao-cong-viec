@@ -361,15 +361,9 @@
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'workreport-zalo-default';
-        const firebaseConfig = {
-            apiKey: "AIzaSyBopDo9ENOnLQqxJapKUP8TS1TqbkVUOc8",
-            authDomain: "bio-dev-13abd.firebaseapp.com",
-            projectId: "bio-dev-13abd",
-            storageBucket: "bio-dev-13abd.firebasestorage.app",
-            messagingSenderId: "950432798303",
-            appId: "1:950432798303:web:eeee3edb704e56a3862dea",
-            measurementId: "G-7KL75SLD4C"
-        };
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config)
+            : null;
 
         let app = null;
         let auth = null;
@@ -382,6 +376,7 @@
         let historyFilterBoss = 'ALL';
         let currentImages = []; // Mảng chứa các chuỗi DataURL (base64) của ảnh đang soạn
         let allReports = [];
+        let isSavingReport = false; // Khóa chống bấm đúp lưu trùng 2 bản liên tiếp
 
         function updateCloudStatus(text, isOnline = true) {
             const el = document.getElementById('cloud-status');
@@ -717,11 +712,36 @@
 
         function readImageFile(file) {
             const reader = new FileReader();
-            reader.onload = (event) => {
-                currentImages.push(event.target.result);
+            reader.onload = async (event) => {
+                // Tự động nén nhẹ để lưu được nhiều ảnh trong 1 document Firestore (giới hạn 1MB/doc)
+                const compressedDataUrl = await compressImageDataUrl(event.target.result);
+                currentImages.push(compressedDataUrl);
                 renderImagePreviews();
             };
             reader.readAsDataURL(file);
+        }
+
+        // Nén ảnh tối ưu dung lượng (giữ độ nét đọc chữ rõ ràng, giảm ~60-75% dung lượng Base64)
+        function compressImageDataUrl(dataUrl, maxWidth = 1280, quality = 0.78) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxWidth) {
+                        h = Math.round((h * maxWidth) / w);
+                        w = maxWidth;
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL('image/jpeg', quality));
+                };
+                img.onerror = () => resolve(dataUrl);
+                img.src = dataUrl;
+            });
         }
 
         function removeImage(index) {
@@ -921,40 +941,45 @@
 
         // HÀM CHÍNH: Bấm nút "COPY TỔNG (Kèm Giờ) & LƯU BÁO CÁO"
         async function executeMasterCopy() {
+            if (isSavingReport) return;
             const content = document.getElementById('report-content').value;
             if (!content.trim() && currentImages.length === 0) {
                 showToast('Vui lòng nhập nội dung hoặc dán ít nhất 1 ảnh!', 'error');
                 return;
             }
 
-            const now = new Date();
-            const timeStr = getFormattedDateTime(now);
-            const fullText = formatReportText(selectedBoss, timeStr, content);
+            isSavingReport = true;
+            try {
+                const now = new Date();
+                const timeStr = getFormattedDateTime(now);
+                const fullText = formatReportText(selectedBoss, timeStr, content);
 
-            // 1. Lưu vào IndexedDB
-            // 1. Lưu lên Cloud
-            const reportObj = {
-                id: 'rep_' + Date.now(),
-                boss: selectedBoss,
-                timeStr: timeStr,
-                timestamp: now.getTime(),
-                content: content.trim(),
-                images: [...currentImages]
-            };
-            const saved = await saveReportToDB(reportObj);
-            if (!saved) return;
+                // 1. Lưu lên Cloud
+                const reportObj = {
+                    id: 'rep_' + Date.now(),
+                    boss: selectedBoss,
+                    timeStr: timeStr,
+                    timestamp: now.getTime(),
+                    content: content.trim(),
+                    images: [...currentImages]
+                };
+                const saved = await saveReportToDB(reportObj);
+                if (!saved) return;
 
-            // 2. Copy phần Text + Thời gian trước
-            await copyTextToClipboard(fullText);
+                // 2. Copy phần Text + Thời gian trước
+                await copyTextToClipboard(fullText);
 
-            // 3. Xử lý nếu có ảnh đính kèm
-            if (currentImages.length > 0) {
-                const imagesSnapshot = [...currentImages];
-                showZaloAssistantBar(imagesSnapshot);
-                showToast('Đã lưu & Copy Chữ! Hãy dán vào Zalo rồi bấm Copy Ảnh ở thanh dưới.', 'success');
-            } else {
-                closeZaloBar();
-                showToast(`Đã lưu & Copy báo cáo (${timeStr})! Dán ngay vào Zalo.`, 'success');
+                // 3. Xử lý nếu có ảnh đính kèm
+                if (currentImages.length > 0) {
+                    const imagesSnapshot = [...currentImages];
+                    showZaloAssistantBar(imagesSnapshot);
+                    showToast('Đã lưu & Copy Chữ! Hãy dán vào Zalo rồi bấm Copy Ảnh ở thanh dưới.', 'success');
+                } else {
+                    closeZaloBar();
+                    showToast(`Đã lưu & Copy báo cáo (${timeStr})! Dán ngay vào Zalo.`, 'success');
+                }
+            } finally {
+                setTimeout(() => { isSavingReport = false; }, 800);
             }
         }
 
@@ -1020,23 +1045,29 @@
 
         // Chỉ lưu mà không copy
         async function saveReportOnly() {
+            if (isSavingReport) return;
             const content = document.getElementById('report-content').value;
             if (!content.trim() && currentImages.length === 0) {
                 showToast('Nội dung và ảnh đều đang trống!', 'error');
                 return;
             }
-            const now = new Date();
-            const reportObj = {
-                id: 'rep_' + Date.now(),
-                boss: selectedBoss,
-                timeStr: getFormattedDateTime(now),
-                timestamp: now.getTime(),
-                content: content.trim(),
-                images: [...currentImages]
-            };
-            const saved = await saveReportToDB(reportObj);
-            if (saved) {
-                showToast('Đã lưu báo cáo lên đám mây!', 'success');
+            isSavingReport = true;
+            try {
+                const now = new Date();
+                const reportObj = {
+                    id: 'rep_' + Date.now(),
+                    boss: selectedBoss,
+                    timeStr: getFormattedDateTime(now),
+                    timestamp: now.getTime(),
+                    content: content.trim(),
+                    images: [...currentImages]
+                };
+                const saved = await saveReportToDB(reportObj);
+                if (saved) {
+                    showToast('Đã lưu báo cáo lên đám mây!', 'success');
+                }
+            } finally {
+                setTimeout(() => { isSavingReport = false; }, 800);
             }
         }
 
