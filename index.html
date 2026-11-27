@@ -361,9 +361,15 @@
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'workreport-zalo-default';
-        const firebaseConfig = typeof __firebase_config !== 'undefined'
-            ? (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config)
-            : null;
+        const firebaseConfig = {
+          apiKey: "AIzaSyBopDo9ENOnLQqxJapKUP8TS1TqbkVUOc8",
+          authDomain: "bio-dev-13abd.firebaseapp.com",
+          projectId: "bio-dev-13abd",
+          storageBucket: "bio-dev-13abd.firebasestorage.app",
+          messagingSenderId: "950432798303",
+          appId: "1:950432798303:web:eeee3edb704e56a3862dea",
+          measurementId: "G-7KL75SLD4C"
+        };
 
         let app = null;
         let auth = null;
