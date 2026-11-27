@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý & Copy Báo Cáo Nhanh - Tối Ưu Zalo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        @keyframes pulse-border {
+
+            0%,
+            100% {
+                border-color: #3b82f6;
+            }
+
+            50% {
+                border-color: #93c5fd;
+            }
+        }
+
+        .paste-active {
+            animation: pulse-border 1.5s infinite;
+            background-color: #eff6ff !important;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-slate-900 leading-tight">WorkReport Pro</h1>
+                    <p class="text-xs text-slate-500">Lưu trữ & Copy báo cáo siêu tốc cho Zalo</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div id="live-clock"
+                    class="hidden sm:flex items-center gap-1.5 text-xs font-medium bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-blue-600"></i>
+                    <span>Đang tải giờ...</span>
+                </div>
+                <div id="cloud-status"
+                    class="hidden md:flex items-center gap-1.5 text-xs font-medium bg-emerald-50 text-emerald-700 px-2.5 py-1.5 rounded-lg border border-emerald-200">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>Đang kết nối Cloud...</span>
+                </div>
+                <button onclick="openBossModal()"
+                    class="text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Quản lý Sếp</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- CỘT TRÁI: SOẠN BÁO CÁO MỚI (7 cột) -->
+            <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h2 class="font-bold text-base sm:text-lg text-slate-800 flex items-center gap-2">
+                        <i data-lucide="file-edit" class="w-5 h-5 text-blue-600"></i>
+                        Soạn Báo Cáo Mới
+                    </h2>
+                    <button onclick="clearForm()"
+                        class="text-xs text-slate-400 hover:text-red-500 flex items-center gap-1 transition">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Làm mới form
+                    </button>
+                </div>
+
+                <!-- 1. Chọn Sếp -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                        1. Gửi báo cáo cho ai?
+                    </label>
+                    <div id="boss-selector" class="flex flex-wrap gap-2">
+                        <!-- Render danh sách sếp bằng JS -->
+                    </div>
+                </div>
+
+                <!-- 2. Khu vực Dán / Tải Ảnh -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            2. Hình ảnh đính kèm (<span id="image-count" class="text-blue-600 font-bold">0</span> ảnh)
+                        </label>
+                        <span
+                            class="text-[11px] bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-md font-medium">
+                            Mẹo: Chụp màn hình xong bấm <b>Ctrl + V</b> ở bất kỳ đâu trên trang!
+                        </span>
+                    </div>
+
+                    <!-- Dropzone -->
+                    <div id="dropzone" onclick="document.getElementById('file-input').click()"
+                        class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/70 hover:bg-blue-50/40 rounded-xl p-5 text-center cursor-pointer transition group">
+                        <input type="file" id="file-input" multiple accept="image/*" class="hidden"
+                            onchange="handleFiles(this.files)">
+                        <div class="flex flex-col items-center justify-center gap-1.5">
+                            <div
+                                class="p-2.5 bg-white rounded-full shadow-sm border border-slate-200 group-hover:scale-105 transition">
+                                <i data-lucide="image-plus" class="w-6 h-6 text-blue-600"></i>
+                            </div>
+                            <p class="text-sm font-medium text-slate-700">
+                                Bấm <kbd
+                                    class="px-1.5 py-0.5 text-xs font-semibold bg-white border border-slate-300 rounded shadow-xs">Ctrl
+                                    + V</kbd> để dán ảnh chụp màn hình
+                            </p>
+                            <p class="text-xs text-slate-400">Hoặc click vào đây để chọn nhiều ảnh từ máy tính</p>
+                        </div>
+                    </div>
+
+                    <!-- Danh sách ảnh Preview -->
+                    <div id="image-preview-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3 empty:hidden">
+                        <!-- Render ảnh bằng JS -->
+                    </div>
+                </div>
+
+                <!-- 3. Nội dung báo cáo -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="report-content"
+                            class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            3. Nội dung công việc
+                        </label>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="insertTemplate('✅ Đã hoàn thành:\n- \n\n⏳ Đang xử lý:\n- ')"
+                                class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-600 px-2 py-1 rounded-md transition">
+                                + Mẫu Tiến độ
+                            </button>
+                            <button type="button"
+                                onclick="insertTemplate('📌 Báo cáo nhanh:\n- Kết quả: \n- Vấn đề phát sinh: Không')"
+                                class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-600 px-2 py-1 rounded-md transition">
+                                + Mẫu Nhanh
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="report-content" rows="5"
+                        placeholder="Nhập nội dung báo cáo công việc tại đây... (Thời gian sẽ được tự động chèn khi bấm nút Copy Tổng)"
+                        class="w-full rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 p-3.5 text-sm text-slate-800 placeholder-slate-400 transition outline-none resize-y"></textarea>
+                </div>
+
+                <!-- 4. Cụm Nút Hành Động (Tối ưu Zalo) -->
+                <div class="pt-2 space-y-2.5">
+                    <button onclick="executeMasterCopy()"
+                        class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold py-3.5 px-5 rounded-xl shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2.5 text-base cursor-pointer">
+                        <i data-lucide="copy-check" class="w-5 h-5"></i>
+                        <span>COPY TỔNG (Kèm Giờ) & LƯU BÁO CÁO</span>
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button onclick="copyMergedImageOnly(currentImages)"
+                            class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-medium py-2.5 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i data-lucide="layers" class="w-4 h-4"></i>
+                            <span>Copy / Tải Ảnh (Tự gộp)</span>
+                        </button>
+                        <button onclick="saveReportOnly()"
+                            class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2.5 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            <span>Chỉ Lưu vào Lịch sử</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CỘT PHẢI: LỊCH SỬ LƯU TRỮ (5 cột) -->
+            <div
+                class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col max-h-[calc(100vh-7rem)]">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                    <h2 class="font-bold text-base sm:text-lg text-slate-800 flex items-center gap-2">
+                        <i data-lucide="history" class="w-5 h-5 text-blue-600"></i>
+                        Lịch Sử Đã Lưu
+                        <span id="total-history-badge"
+                            class="text-xs bg-blue-100 text-blue-700 font-bold px-2 py-0.5 rounded-full">0</span>
+                    </h2>
+                </div>
+
+                <!-- Bộ lọc & Tìm kiếm -->
+                <div class="space-y-2.5 mb-4">
+                    <div class="relative">
+                        <i data-lucide="search"
+                            class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="search-input" oninput="renderHistory()"
+                            placeholder="Tìm theo nội dung hoặc ngày (VD: 27/11)..."
+                            class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-blue-500 outline-none transition">
+                    </div>
+                    <div id="history-filter-tabs" class="flex gap-1.5 overflow-x-auto pb-1">
+                        <!-- Render tab lọc theo sếp -->
+                    </div>
+                </div>
+
+                <!-- Danh sách thẻ báo cáo -->
+                <div id="history-list" class="flex-1 overflow-y-auto space-y-3 pr-1">
+                    <!-- Render lịch sử bằng JS -->
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- THANH TRỢ NĂNG ZALO NỔI (Hiện lên sau khi bấm Copy Tổng để copy tiếp ảnh chỉ với 1 click) -->
+    <div id="zalo-assistant-bar" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden w-[95%] max-w-xl">
+        <div
+            class="bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-500/20 text-emerald-400 p-2 rounded-xl shrink-0">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-sm font-bold text-white" id="zalo-bar-title">Đã copy Chữ + Thời gian!</p>
+                    <p class="text-xs text-slate-300" id="zalo-bar-desc">1. Qua Zalo bấm <b>Ctrl+V</b> gửi chữ -> 2. Bấm
+                        nút bên cạnh để copy ảnh:</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
+                <button id="zalo-copy-img-btn"
+                    class="flex-1 sm:flex-initial bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i data-lucide="image" class="w-4 h-4"></i>
+                    <span>Copy Ảnh (Gửi Zalo)</span>
+                </button>
+                <button onclick="closeZaloBar()" class="p-2 text-slate-400 hover:text-white rounded-lg">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST THÔNG BÁO NHANH -->
+    <div id="toast-container" class="fixed top-20 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MODAL QUẢN LÝ DANH SÁCH SẾP -->
+    <div id="boss-modal"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-lg text-slate-800">Danh Sách Người Nhận Báo Cáo</h3>
+                <button onclick="closeBossModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex gap-2">
+                <input type="text" id="new-boss-name" placeholder="Nhập tên Sếp mới (VD: Sếp C, Giám đốc...)"
+                    onkeypress="if(event.key==='Enter') addNewBoss()"
+                    class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:border-blue-500 outline-none">
+                <button onclick="addNewBoss()"
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-xl text-sm transition">
+                    + Thêm
+                </button>
+            </div>
+
+            <div id="boss-manage-list" class="max-h-60 overflow-y-auto divide-y divide-slate-100">
+                <!-- Danh sách sếp -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL XEM PHÓNG TO ẢNH -->
+    <div id="image-viewer-modal" onclick="closeImageViewer()"
+        class="fixed inset-0 bg-black/85 z-50 hidden items-center justify-center p-4 cursor-zoom-out">
+        <img id="viewer-img" src="" alt="Phóng to" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl object-contain">
+    </div>
+
+    <!-- MODAL ẢNH GỘP DỰ PHÒNG (CHUỘT PHẢI COPY LUÔN KHÔNG CẦN TẢI FILE) -->
+    <div id="merged-preview-modal" onclick="if(event.target===this) closeMergedModal()"
+        class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div
+            class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="font-bold text-base sm:text-lg text-slate-900">Ảnh Đã Gộp Sẵn Cho Zalo</h3>
+                    <p class="text-xs text-slate-500">Mẹo: Click chuột phải vào ảnh bên dưới rồi chọn <b>Sao chép hình
+                            ảnh</b> để dán thẳng vào Zalo!</p>
+                </div>
+                <button onclick="closeMergedModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="overflow-y-auto flex-1 bg-slate-100 rounded-xl p-3 flex justify-center border border-slate-200">
+                <img id="merged-preview-img" src="" alt="Ảnh gộp" class="max-w-full h-auto rounded-lg shadow-xs">
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                <button id="merged-retry-copy-btn"
+                    class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>Thử Copy Lại Vào Clipboard</span>
+                </button>
+                <button id="merged-download-btn"
+                    class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Tải Ảnh PNG</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng xác nhận xóa tùy chỉnh (Thay thế confirm()) -->
+    <div id="confirm-modal"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+            <h3 class="font-bold text-base text-slate-900" id="confirm-title">Xác nhận</h3>
+            <p class="text-sm text-slate-600" id="confirm-message">Bạn có chắc chắn muốn thực hiện?</p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal()"
+                    class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700">Hủy</button>
+                <button id="confirm-yes-btn"
+                    class="px-4 py-2 rounded-xl text-sm font-medium bg-red-600 hover:bg-red-700 text-white">Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // ==========================================
+        // 1. KHỞI TẠO FIREBASE & ĐỒNG BỘ CLOUD
+        // ==========================================
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc,
+            deleteDoc,
+            onSnapshot,
+            collection
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'workreport-zalo-default';
+        const firebaseConfig = {
+            apiKey: "AIzaSyBopDo9ENOnLQqxJapKUP8TS1TqbkVUOc8",
+            authDomain: "bio-dev-13abd.firebaseapp.com",
+            projectId: "bio-dev-13abd",
+            storageBucket: "bio-dev-13abd.firebasestorage.app",
+            messagingSenderId: "950432798303",
+            appId: "1:950432798303:web:eeee3edb704e56a3862dea",
+            measurementId: "G-7KL75SLD4C"
+        };
+
+        let app = null;
+        let auth = null;
+        let firestoreDb = null;
+        let currentUser = null;
+        let unsubscribeReports = null;
+
+        let bosses = ['Sếp A', 'Sếp B'];
+        let selectedBoss = 'Sếp A';
+        let historyFilterBoss = 'ALL';
+        let currentImages = []; // Mảng chứa các chuỗi DataURL (base64) của ảnh đang soạn
+        let allReports = [];
+
+        function updateCloudStatus(text, isOnline = true) {
+            const el = document.getElementById('cloud-status');
+            if (!el) return;
+            el.className = isOnline
+                ? 'hidden md:flex items-center gap-1.5 text-xs font-medium bg-emerald-50 text-emerald-700 px-2.5 py-1.5 rounded-lg border border-emerald-200'
+                : 'hidden md:flex items-center gap-1.5 text-xs font-medium bg-amber-50 text-amber-700 px-2.5 py-1.5 rounded-lg border border-amber-200';
+            el.innerHTML = `
+                <span class="w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+                <span>${escapeHTML(text)}</span>
+            `;
+        }
+
+        function getBossesDocRef(uid) {
+            return doc(firestoreDb, 'artifacts', appId, 'users', uid, 'settings', 'bosses');
+        }
+
+        function getReportsCollectionRef(uid) {
+            return collection(firestoreDb, 'artifacts', appId, 'users', uid, 'reports');
+        }
+
+        // Khởi tạo Firebase và xác thực trước khi truy vấn Firestore
+        async function initCloudStorage() {
+            try {
+                if (!firebaseConfig) {
+                    updateCloudStatus('Thiếu cấu hình Cloud', false);
+                    showToast('Không tìm thấy cấu hình kết nối đám mây.', 'error');
+                    return;
+                }
+
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                firestoreDb = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, async (user) => {
+                    currentUser = user;
+                    if (!user) {
+                        updateCloudStatus('Chưa xác thực', false);
+                        return;
+                    }
+
+                    updateCloudStatus('Đã đồng bộ Cloud', true);
+                    await loadBossesFromCloud(user.uid);
+                    subscribeReportsFromCloud(user.uid);
+                });
+            } catch (err) {
+                console.error('Lỗi khởi tạo Firebase:', err);
+                updateCloudStatus('Lỗi kết nối Cloud', false);
+                showToast('Không thể kết nối máy chủ lưu trữ đám mây.', 'error');
+            }
+        }
+
+        // Tải danh sách sếp từ Firestore
+        async function loadBossesFromCloud(uid) {
+            if (!currentUser || !firestoreDb) return;
+            try {
+                const snap = await getDoc(getBossesDocRef(uid));
+                if (snap.exists() && Array.isArray(snap.data().list) && snap.data().list.length > 0) {
+                    bosses = snap.data().list;
+                } else {
+                    await setDoc(getBossesDocRef(uid), { list: bosses });
+                }
+                if (!bosses.includes(selectedBoss)) {
+                    selectedBoss = bosses[0];
+                }
+                renderBossSelectors();
+                renderBossManageList();
+            } catch (err) {
+                console.error('Lỗi tải danh sách sếp:', err);
+                showToast('Lỗi tải danh sách người nhận từ Cloud.', 'error');
+            }
+        }
+
+        // Lắng nghe dữ liệu báo cáo theo thời gian thực trên Firestore
+        function subscribeReportsFromCloud(uid) {
+            if (!currentUser || !firestoreDb) return;
+            if (unsubscribeReports) {
+                unsubscribeReports();
+            }
+
+            const q = getReportsCollectionRef(uid);
+            unsubscribeReports = onSnapshot(
+                q,
+                (snapshot) => {
+                    const docs = [];
+                    snapshot.forEach((docSnap) => {
+                        const data = docSnap.data();
+                        docs.push({
+                            id: data.id || docSnap.id,
+                            boss: data.boss || 'Sếp A',
+                            timeStr: data.timeStr || '',
+                            timestamp: Number(data.timestamp) || 0,
+                            content: data.content || '',
+                            images: Array.isArray(data.images) ? data.images : []
+                        });
+                    });
+                    allReports = docs.sort((a, b) => b.timestamp - a.timestamp);
+                    renderHistory();
+                },
+                (err) => {
+                    console.error('Lỗi lắng nghe dữ liệu báo cáo:', err);
+                    updateCloudStatus('Lỗi đồng bộ báo cáo', false);
+                    showToast('Không thể đồng bộ lịch sử báo cáo.', 'error');
+                }
+            );
+        }
+
+        // Lưu 1 báo cáo lên Firestore
+        async function saveReportToDB(report) {
+            if (!currentUser || !firestoreDb) {
+                showToast('Chưa sẵn sàng kết nối đám mây để lưu báo cáo.', 'error');
+                return false;
+            }
+            try {
+                const docRef = doc(firestoreDb, 'artifacts', appId, 'users', currentUser.uid, 'reports', report.id);
+                await setDoc(docRef, {
+                    id: report.id,
+                    boss: report.boss,
+                    timeStr: report.timeStr,
+                    timestamp: report.timestamp,
+                    content: report.content,
+                    images: report.images || []
+                });
+                return true;
+            } catch (err) {
+                console.error('Lỗi lưu báo cáo lên Cloud:', err);
+                showToast('Lưu báo cáo lên đám mây thất bại.', 'error');
+                return false;
+            }
+        }
+
+        // Xóa 1 báo cáo trên Firestore
+        async function deleteReportFromDB(id) {
+            if (!currentUser || !firestoreDb) {
+                showToast('Chưa sẵn sàng kết nối đám mây để xóa.', 'error');
+                return false;
+            }
+            try {
+                const docRef = doc(firestoreDb, 'artifacts', appId, 'users', currentUser.uid, 'reports', id);
+                await deleteDoc(docRef);
+                return true;
+            } catch (err) {
+                console.error('Lỗi xóa báo cáo trên Cloud:', err);
+                showToast('Không thể xóa báo cáo trên đám mây.', 'error');
+                return false;
+            }
+        }
+
+        // ==========================================
+        // 2. XỬ LÝ THỜI GIAN THỰC
+        // ==========================================
+        function getFormattedDateTime(dateObj = new Date()) {
+            const pad = (n) => String(n).padStart(2, '0');
+            const day = pad(dateObj.getDate());
+            const month = pad(dateObj.getMonth() + 1);
+            const year = dateObj.getFullYear();
+            const hours = pad(dateObj.getHours());
+            const minutes = pad(dateObj.getMinutes());
+            const seconds = pad(dateObj.getSeconds());
+            return `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
+        }
+
+        function updateLiveClock() {
+            const el = document.querySelector('#live-clock span');
+            if (el) el.textContent = getFormattedDateTime();
+        }
+        setInterval(updateLiveClock, 1000);
+
+        // ==========================================
+        // 3. QUẢN LÝ DANH SÁCH SẾP (+ N)
+        // ==========================================
+        async function saveBosses() {
+            renderBossSelectors();
+            renderBossManageList();
+            if (!currentUser || !firestoreDb) return;
+            try {
+                await setDoc(getBossesDocRef(currentUser.uid), { list: bosses });
+            } catch (err) {
+                console.error('Lỗi lưu danh sách sếp:', err);
+                showToast('Không thể lưu danh sách sếp lên đám mây.', 'error');
+            }
+        }
+
+        function renderBossSelectors() {
+            const container = document.getElementById('boss-selector');
+            container.innerHTML = '';
+
+            bosses.forEach(boss => {
+                const isSelected = boss === selectedBoss;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => {
+                    selectedBoss = boss;
+                    renderBossSelectors();
+                };
+                btn.className = isSelected
+                    ? 'px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white shadow-sm shadow-blue-600/20 transition flex items-center gap-1.5 cursor-pointer'
+                    : 'px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 cursor-pointer';
+                btn.innerHTML = `<i data-lucide="user-check" class="w-4 h-4 ${isSelected ? 'text-white' : 'text-slate-400'}"></i> ${escapeHTML(boss)}`;
+                container.appendChild(btn);
+            });
+
+            // Nút + Thêm sếp nhanh
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button';
+            addBtn.onclick = openBossModal;
+            addBtn.className = 'px-3 py-2 rounded-xl text-sm font-medium border border-dashed border-slate-300 hover:border-blue-500 text-slate-500 hover:text-blue-600 transition flex items-center gap-1 cursor-pointer';
+            addBtn.innerHTML = `<i data-lucide="plus" class="w-4 h-4"></i> Thêm (+N)`;
+            container.appendChild(addBtn);
+
+            // Render tab lọc bên lịch sử
+            const filterContainer = document.getElementById('history-filter-tabs');
+            filterContainer.innerHTML = '';
+            const tabs = ['ALL', ...bosses];
+            tabs.forEach(tab => {
+                const active = historyFilterBoss === tab;
+                const tBtn = document.createElement('button');
+                tBtn.onclick = () => {
+                    historyFilterBoss = tab;
+                    renderBossSelectors();
+                    renderHistory();
+                };
+                tBtn.className = active
+                    ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white shrink-0 cursor-pointer'
+                    : 'px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0 cursor-pointer';
+                tBtn.textContent = tab === 'ALL' ? 'Tất cả' : tab;
+                filterContainer.appendChild(tBtn);
+            });
+
+            lucide.createIcons();
+        }
+
+        function openBossModal() {
+            document.getElementById('boss-modal').classList.remove('hidden');
+            document.getElementById('boss-modal').classList.add('flex');
+            renderBossManageList();
+            document.getElementById('new-boss-name').focus();
+        }
+
+        function closeBossModal() {
+            document.getElementById('boss-modal').classList.add('hidden');
+            document.getElementById('boss-modal').classList.remove('flex');
+        }
+
+        function addNewBoss() {
+            const input = document.getElementById('new-boss-name');
+            const name = input.value.trim();
+            if (!name) return;
+            if (bosses.includes(name)) {
+                showToast('Tên này đã có trong danh sách!', 'error');
+                return;
+            }
+            bosses.push(name);
+            selectedBoss = name;
+            input.value = '';
+            saveBosses();
+            showToast(`Đã thêm "${name}"`, 'success');
+        }
+
+        function removeBoss(name) {
+            if (bosses.length <= 1) {
+                showToast('Phải giữ lại ít nhất 1 người nhận!', 'error');
+                return;
+            }
+            bosses = bosses.filter(b => b !== name);
+            if (selectedBoss === name) selectedBoss = bosses[0];
+            if (historyFilterBoss === name) historyFilterBoss = 'ALL';
+            saveBosses();
+        }
+
+        function renderBossManageList() {
+            const list = document.getElementById('boss-manage-list');
+            list.innerHTML = bosses.map(b => `
+                <div class="py-2.5 flex items-center justify-between">
+                    <span class="text-sm font-medium text-slate-700">${escapeHTML(b)}</span>
+                    <button onclick="removeBoss('${escapeHTML(b)}')" class="text-xs text-red-500 hover:bg-red-50 px-2.5 py-1 rounded-lg transition">
+                        Xóa
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 4. XỬ LÝ DÁN ẢNH (CTRL+V) & TẢI NHIỀU ẢNH
+        // ==========================================
+        // Lắng nghe sự kiện Paste toàn trang
+        window.addEventListener('paste', (e) => {
+            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            let hasImage = false;
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type.indexOf('image') !== -1) {
+                    hasImage = true;
+                    const blob = items[i].getAsFile();
+                    readImageFile(blob);
+                }
+            }
+            if (hasImage) {
+                const dz = document.getElementById('dropzone');
+                dz.classList.add('paste-active');
+                setTimeout(() => dz.classList.remove('paste-active'), 800);
+                showToast('Đã dán ảnh chụp màn hình!', 'success');
+            }
+        });
+
+        // Kéo thả file vào Dropzone
+        const dropzone = document.getElementById('dropzone');
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('paste-active');
+        });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('paste-active'));
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('paste-active');
+            if (e.dataTransfer.files.length) {
+                handleFiles(e.dataTransfer.files);
+            }
+        });
+
+        function handleFiles(files) {
+            Array.from(files).forEach(file => {
+                if (file.type.startsWith('image/')) {
+                    readImageFile(file);
+                }
+            });
+        }
+
+        function readImageFile(file) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                currentImages.push(event.target.result);
+                renderImagePreviews();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeImage(index) {
+            currentImages.splice(index, 1);
+            renderImagePreviews();
+        }
+
+        function renderImagePreviews() {
+            const grid = document.getElementById('image-preview-grid');
+            document.getElementById('image-count').textContent = currentImages.length;
+
+            grid.innerHTML = currentImages.map((src, idx) => `
+                <div class="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-video shadow-xs">
+                    <img src="${src}" onclick="viewImage('${src}')" class="w-full h-full object-cover cursor-zoom-in">
+                    <span class="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                        Ảnh #${idx + 1}
+                    </span>
+                    <button type="button" onclick="removeImage(${idx})" title="Xóa ảnh này"
+                        class="absolute top-1.5 right-1.5 bg-red-600 hover:bg-red-700 text-white p-1 rounded-lg opacity-90 sm:opacity-0 group-hover:opacity-100 transition shadow">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 5. LOGIC GHÉP NHIỀU ẢNH & COPY CHO ZALO
+        // ==========================================
+        // Ghép mảng các ảnh DataURL thành 1 ảnh dọc duy nhất (Blob PNG)
+        async function mergeImagesToSingleBlob(imageUrls) {
+            if (!imageUrls || imageUrls.length === 0) return null;
+
+            // Load tất cả đối tượng Image
+            const loadedImgs = await Promise.all(imageUrls.map(src => {
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.src = src;
+                });
+            }));
+
+            // Nếu chỉ có 1 ảnh, convert thẳng sang PNG Blob để đảm bảo tương thích Clipboard
+            if (loadedImgs.length === 1) {
+                const img = loadedImgs[0];
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                return new Promise(res => canvas.toBlob(res, 'image/png'));
+            }
+
+            // Nếu nhiều ảnh: Ghép theo chiều dọc, có viền ngăn cách rõ ràng
+            const gap = 16; // Khoảng cách giữa các ảnh
+            const maxWidth = Math.max(...loadedImgs.map(i => i.width));
+            // Scale các ảnh nhỏ hơn cho bằng chiều rộng lớn nhất (hoặc giữ nguyên căn giữa)
+            let totalHeight = 0;
+            const scaledDims = loadedImgs.map(img => {
+                // Giữ nguyên kích thước gốc nếu chênh lệch ít, hoặc scale nhẹ nếu quá nhỏ
+                const scale = img.width < maxWidth * 0.6 ? (maxWidth / img.width) : 1;
+                const w = img.width * scale;
+                const h = img.height * scale;
+                totalHeight += h;
+                return { img, w, h };
+            });
+            totalHeight += gap * (loadedImgs.length - 1);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = maxWidth;
+            canvas.height = totalHeight;
+            const ctx = canvas.getContext('2d');
+
+            // Nền trắng xám nhẹ giữa các ảnh
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            let currentY = 0;
+            scaledDims.forEach(({ img, w, h }) => {
+                const offsetX = (maxWidth - w) / 2;
+                ctx.drawImage(img, offsetX, currentY, w, h);
+                currentY += h + gap;
+            });
+
+            return new Promise(res => canvas.toBlob(res, 'image/png'));
+        }
+
+        // Copy chuỗi văn bản vào Clipboard (hỗ trợ cả Clipboard API lẫn execCommand dự phòng)
+        async function copyTextToClipboard(text) {
+            if (!text) return false;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                }
+            } catch (err) {
+                console.warn('navigator.clipboard.writeText bị chặn, dùng phương án dự phòng:', err.name);
+            }
+
+            try {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(textarea);
+                return ok;
+            } catch (err) {
+                console.error('Không thể copy văn bản:', err);
+                return false;
+            }
+        }
+
+        // Copy Blob ảnh PNG vào Clipboard (có bắt lỗi Permissions Policy trong iframe)
+        async function copyImageBlobToClipboard(blob) {
+            if (!blob) return false;
+            try {
+                if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+                    return false;
+                }
+                const item = new ClipboardItem({ 'image/png': blob });
+                await navigator.clipboard.write([item]);
+                return true;
+            } catch (err) {
+                // Trình duyệt hoặc khung Preview (sandboxed iframe) chặn quyền ghi Clipboard ảnh
+                console.warn('Clipboard image write bị chặn bởi chính sách quyền:', err.name);
+                return false;
+            }
+        }
+
+        // Tải xuống Blob ảnh PNG làm phương án dự phòng khi bị chặn Clipboard
+        function downloadImageBlobFallback(blob, filename = 'bao-cao-zalo.png') {
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        // Mở modal ảnh gộp để người dùng chuột phải -> Sao chép hình ảnh trực tiếp mà không cần tải file
+        function openMergedPreviewModal(blob) {
+            if (!blob) return;
+            const modal = document.getElementById('merged-preview-modal');
+            const imgEl = document.getElementById('merged-preview-img');
+            const retryBtn = document.getElementById('merged-retry-copy-btn');
+            const dlBtn = document.getElementById('merged-download-btn');
+
+            const objectUrl = URL.createObjectURL(blob);
+            imgEl.src = objectUrl;
+
+            retryBtn.onclick = async () => {
+                const ok = await copyImageBlobToClipboard(blob);
+                if (ok) {
+                    showToast('Đã copy ảnh vào Clipboard! Bấm Ctrl+V vào Zalo ngay.', 'success');
+                } else {
+                    showToast('Trình duyệt vẫn chặn copy tự động — hãy chuột phải vào ảnh > Sao chép hình ảnh!', 'info');
+                }
+            };
+
+            dlBtn.onclick = () => {
+                downloadImageBlobFallback(blob, `bao-cao-${Date.now()}.png`);
+                showToast('Đã tải file ảnh PNG về máy!', 'info');
+            };
+
+            modal.dataset.objectUrl = objectUrl;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeMergedModal() {
+            const modal = document.getElementById('merged-preview-modal');
+            const url = modal.dataset.objectUrl;
+            if (url) {
+                URL.revokeObjectURL(url);
+                delete modal.dataset.objectUrl;
+            }
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Định dạng nội dung văn bản gửi Zalo
+        function formatReportText(boss, timeStr, content) {
+            let text = `📅 BÁO CÁO CÔNG VIỆC (${timeStr})\n`;
+            text += `👤 Gửi: ${boss}\n`;
+            text += `--------------------------\n`;
+            text += content.trim() ? content.trim() : '(Đính kèm hình ảnh báo cáo)';
+            return text;
+        }
+
+        // HÀM CHÍNH: Bấm nút "COPY TỔNG (Kèm Giờ) & LƯU BÁO CÁO"
+        async function executeMasterCopy() {
+            const content = document.getElementById('report-content').value;
+            if (!content.trim() && currentImages.length === 0) {
+                showToast('Vui lòng nhập nội dung hoặc dán ít nhất 1 ảnh!', 'error');
+                return;
+            }
+
+            const now = new Date();
+            const timeStr = getFormattedDateTime(now);
+            const fullText = formatReportText(selectedBoss, timeStr, content);
+
+            // 1. Lưu vào IndexedDB
+            // 1. Lưu lên Cloud
+            const reportObj = {
+                id: 'rep_' + Date.now(),
+                boss: selectedBoss,
+                timeStr: timeStr,
+                timestamp: now.getTime(),
+                content: content.trim(),
+                images: [...currentImages]
+            };
+            const saved = await saveReportToDB(reportObj);
+            if (!saved) return;
+
+            // 2. Copy phần Text + Thời gian trước
+            await copyTextToClipboard(fullText);
+
+            // 3. Xử lý nếu có ảnh đính kèm
+            if (currentImages.length > 0) {
+                const imagesSnapshot = [...currentImages];
+                showZaloAssistantBar(imagesSnapshot);
+                showToast('Đã lưu & Copy Chữ! Hãy dán vào Zalo rồi bấm Copy Ảnh ở thanh dưới.', 'success');
+            } else {
+                closeZaloBar();
+                showToast(`Đã lưu & Copy báo cáo (${timeStr})! Dán ngay vào Zalo.`, 'success');
+            }
+        }
+
+        // Hiển thị thanh trợ năng Zalo để copy ảnh chỉ với 1 click
+        function showZaloAssistantBar(imagesList) {
+            const bar = document.getElementById('zalo-assistant-bar');
+            const title = document.getElementById('zalo-bar-title');
+            const btn = document.getElementById('zalo-copy-img-btn');
+
+            title.textContent = imagesList.length > 1
+                ? `Đã copy Chữ! (Có ${imagesList.length} ảnh sẽ tự ghép thành 1)`
+                : `Đã copy Chữ! (Có 1 ảnh đính kèm)`;
+
+            btn.onclick = async () => {
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> <span>Đang xử lý ảnh...</span>`;
+                lucide.createIcons();
+
+                const blob = await mergeImagesToSingleBlob(imagesList);
+                const success = await copyImageBlobToClipboard(blob);
+
+                if (success) {
+                    btn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> <span>Đã Copy Ảnh! Dán Zalo đi</span>`;
+                    btn.classList.replace('bg-blue-600', 'bg-emerald-600');
+                    showToast('Đã copy ảnh vào Clipboard! Bấm Ctrl+V vào Zalo ngay.', 'success');
+                } else {
+                    openMergedPreviewModal(blob);
+                    btn.innerHTML = `<i data-lucide="image" class="w-4 h-4"></i> <span>Chuột Phải Copy Ảnh</span>`;
+                    btn.classList.replace('bg-blue-600', 'bg-amber-600');
+                    showToast('Khung xem trước chặn copy tự động — mở ảnh gộp để chuột phải Sao chép hình ảnh luôn!', 'info');
+                }
+                lucide.createIcons();
+            };
+
+            // Reset trạng thái nút
+            btn.classList.remove('bg-emerald-600', 'bg-amber-600');
+            btn.classList.add('bg-blue-600');
+            btn.innerHTML = `<i data-lucide="image" class="w-4 h-4"></i> <span>Copy ${imagesList.length > 1 ? imagesList.length + ' Ảnh (Gộp 1)' : 'Ảnh'}</span>`;
+
+            bar.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeZaloBar() {
+            document.getElementById('zalo-assistant-bar').classList.add('hidden');
+        }
+
+        // Nút chỉ copy ảnh (gộp nhiều ảnh)
+        async function copyMergedImageOnly(imagesList) {
+            if (!imagesList || imagesList.length === 0) {
+                showToast('Chưa có ảnh nào để copy!', 'error');
+                return;
+            }
+            showToast('Đang gộp và xử lý ảnh...', 'info');
+            const blob = await mergeImagesToSingleBlob(imagesList);
+            const ok = await copyImageBlobToClipboard(blob);
+            if (ok) {
+                showToast(`Đã copy ${imagesList.length > 1 ? 'ảnh gộp' : 'ảnh'}! Dán ngay vào Zalo.`, 'success');
+            } else {
+                openMergedPreviewModal(blob);
+                showToast('Trình duyệt chặn copy tự động — bạn có thể chuột phải vào ảnh gộp để Sao chép hình ảnh luôn!', 'info');
+            }
+        }
+
+        // Chỉ lưu mà không copy
+        async function saveReportOnly() {
+            const content = document.getElementById('report-content').value;
+            if (!content.trim() && currentImages.length === 0) {
+                showToast('Nội dung và ảnh đều đang trống!', 'error');
+                return;
+            }
+            const now = new Date();
+            const reportObj = {
+                id: 'rep_' + Date.now(),
+                boss: selectedBoss,
+                timeStr: getFormattedDateTime(now),
+                timestamp: now.getTime(),
+                content: content.trim(),
+                images: [...currentImages]
+            };
+            const saved = await saveReportToDB(reportObj);
+            if (saved) {
+                showToast('Đã lưu báo cáo lên đám mây!', 'success');
+            }
+        }
+
+        // ==========================================
+        // 6. HIỂN THỊ & THAO TÁC TRÊN LỊCH SỬ
+        // ==========================================
+        function renderHistory() {
+            const listEl = document.getElementById('history-list');
+            const keyword = document.getElementById('search-input').value.toLowerCase().trim();
+            document.getElementById('total-history-badge').textContent = allReports.length;
+
+            const filtered = allReports.filter(item => {
+                const matchBoss = historyFilterBoss === 'ALL' || item.boss === historyFilterBoss;
+                const matchKey = !keyword ||
+                    item.content.toLowerCase().includes(keyword) ||
+                    item.timeStr.toLowerCase().includes(keyword) ||
+                    item.boss.toLowerCase().includes(keyword);
+                return matchBoss && matchKey;
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-12 px-4">
+                        <div class="bg-slate-100 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-400">
+                            <i data-lucide="inbox" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-600">Chưa có báo cáo nào</p>
+                        <p class="text-xs text-slate-400 mt-1">Các báo cáo bạn lưu hoặc copy sẽ xuất hiện tại đây.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(item => `
+                <div class="border border-slate-200 hover:border-blue-300 rounded-xl p-3.5 bg-slate-50/50 hover:bg-white transition space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-md">
+                                ${escapeHTML(item.boss)}
+                            </span>
+                            <span class="text-[11px] text-slate-500 font-medium flex items-center gap-1">
+                                <i data-lucide="clock" class="w-3 h-3"></i> ${item.timeStr}
+                            </span>
+                        </div>
+                        <button onclick="confirmDeleteReport('${item.id}')" title="Xóa báo cáo" class="text-slate-400 hover:text-red-500 p-1 rounded transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+
+                    ${item.content ? `<p class="text-xs sm:text-sm text-slate-700 whitespace-pre-line line-clamp-3">${escapeHTML(item.content)}</p>` : ''}
+
+                    ${item.images && item.images.length > 0 ? `
+                        <div class="flex gap-1.5 overflow-x-auto py-1">
+                            ${item.images.map(img => `
+                                <img src="${img}" onclick="viewImage('${img}')" class="h-14 w-20 object-cover rounded-lg border border-slate-200 shrink-0 cursor-zoom-in hover:opacity-90">
+                            `).join('')}
+                        </div>
+                    ` : ''}
+
+                    <div class="pt-1 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <button onclick="reCopyHistoryItem('${item.id}')" 
+                            class="flex-1 bg-white hover:bg-blue-50 text-blue-600 border border-blue-200 font-semibold text-xs py-1.5 px-3 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Copy lại gửi Zalo</span>
+                        </button>
+                        <button onclick="loadHistoryToForm('${item.id}')" title="Đưa lên khung soạn để sửa"
+                            class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium py-1.5 px-2.5 rounded-lg transition cursor-pointer">
+                            Sửa lại
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        // Copy lại một báo cáo cũ từ lịch sử
+        async function reCopyHistoryItem(id) {
+            const item = allReports.find(r => r.id === id);
+            if (!item) return;
+
+            // Cập nhật thời gian mới lúc bấm copy lại
+            const newTimeStr = getFormattedDateTime(new Date());
+            const fullText = formatReportText(item.boss, newTimeStr, item.content);
+            await copyTextToClipboard(fullText);
+
+            if (item.images && item.images.length > 0) {
+                showZaloAssistantBar(item.images);
+                showToast('Đã copy chữ (cập nhật giờ mới)! Bấm Copy Ảnh ở thanh dưới.', 'success');
+            } else {
+                closeZaloBar();
+                showToast('Đã copy lại nội dung báo cáo!', 'success');
+            }
+        }
+
+        // Đưa dữ liệu cũ lên form soạn thảo
+        function loadHistoryToForm(id) {
+            const item = allReports.find(r => r.id === id);
+            if (!item) return;
+            if (!bosses.includes(item.boss)) {
+                bosses.push(item.boss);
+                saveBosses();
+            }
+            selectedBoss = item.boss;
+            renderBossSelectors();
+            document.getElementById('report-content').value = item.content;
+            currentImages = [...(item.images || [])];
+            renderImagePreviews();
+            showToast('Đã tải báo cáo lên khung soạn thảo!', 'info');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // 7. TIỆN ÍCH UI (MODAL, TOAST, TEMPLATE)
+        // ==========================================
+        function insertTemplate(tpl) {
+            const ta = document.getElementById('report-content');
+            ta.value = ta.value ? ta.value + '\n\n' + tpl : tpl;
+            ta.focus();
+        }
+
+        function clearForm() {
+            document.getElementById('report-content').value = '';
+            currentImages = [];
+            renderImagePreviews();
+            closeZaloBar();
+            showToast('Đã làm mới khung soạn thảo', 'info');
+        }
+
+        function viewImage(src) {
+            document.getElementById('viewer-img').src = src;
+            document.getElementById('image-viewer-modal').classList.remove('hidden');
+            document.getElementById('image-viewer-modal').classList.add('flex');
+        }
+
+        function closeImageViewer() {
+            document.getElementById('image-viewer-modal').classList.add('hidden');
+            document.getElementById('image-viewer-modal').classList.remove('flex');
+        }
+
+        function confirmDeleteReport(id) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = 'Xóa báo cáo này?';
+            document.getElementById('confirm-message').textContent = 'Báo cáo và toàn bộ ảnh đính kèm sẽ bị xóa vĩnh viễn khỏi lịch sử.';
+            const yesBtn = document.getElementById('confirm-yes-btn');
+            yesBtn.onclick = async () => {
+                const deleted = await deleteReportFromDB(id);
+                closeConfirmModal();
+                if (deleted) {
+                    showToast('Đã xóa báo cáo', 'info');
+                }
+            };
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            document.getElementById('confirm-modal').classList.remove('flex');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-0 opacity-100`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHTML(str) {
+            return String(str ?? '').replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        }
+
+        // Gắn các hàm gọi từ HTML inline event handlers lên window (do script dùng type="module")
+        Object.assign(window, {
+            openBossModal,
+            closeBossModal,
+            addNewBoss,
+            removeBoss,
+            clearForm,
+            handleFiles,
+            insertTemplate,
+            executeMasterCopy,
+            copyMergedImageOnly,
+            saveReportOnly,
+            renderHistory,
+            closeZaloBar,
+            closeImageViewer,
+            closeMergedModal,
+            closeConfirmModal,
+            viewImage,
+            confirmDeleteReport,
+            reCopyHistoryItem,
+            loadHistoryToForm
+        });
+
+        // ==========================================
+        // KHỞI CHẠY ỨNG DỤNG
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', async () => {
+            updateLiveClock();
+            renderBossSelectors();
+            renderHistory();
+            lucide.createIcons();
+            await initCloudStorage();
+        });
+    </script>
+</body>
+
+</html>
