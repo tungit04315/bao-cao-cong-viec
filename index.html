@@ -49,6 +49,117 @@
             animation: pulse-border 1.5s infinite;
             background-color: #eff6ff !important;
         }
+
+        /* ===== Popup đăng nhập ===== */
+        #auth-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 45;
+            display: flex;
+            padding: 16px;
+            overflow-y: auto;
+            background: rgba(49, 46, 89, .45);
+            backdrop-filter: blur(6px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity .25s ease, visibility .25s;
+        }
+
+        #auth-modal.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .auth-card {
+            position: relative;
+            width: 100%;
+            max-width: 360px;
+            margin: auto;
+            padding: 24px;
+            text-align: center;
+            border-radius: 32px;
+            border: 3px solid #fff;
+            background: linear-gradient(180deg, #ffe4f1 0%, #fff 38%);
+            box-shadow: 0 24px 60px rgba(80, 56, 140, .3);
+            transform: translateY(40px) scale(.8);
+            transition: transform .25s ease;
+        }
+
+        #auth-modal.open .auth-card {
+            transform: none;
+            transition: transform .55s cubic-bezier(.34, 1.56, .64, 1);
+        }
+
+        .auth-mascot {
+            width: 104px;
+            margin: 0 auto 4px;
+            animation: auth-float 3s ease-in-out infinite;
+        }
+
+        .auth-spark {
+            position: absolute;
+            font-size: 18px;
+            animation: auth-twinkle 1.8s ease-in-out infinite;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 11px 16px;
+            font-size: 16px;
+            border-radius: 16px;
+            border: 2px solid #ede9fe;
+            background: #faf9ff;
+            outline: none;
+        }
+
+        .auth-input:focus {
+            border-color: #a78bfa;
+            background: #fff;
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 11px 16px;
+            font-size: 14px;
+            font-weight: 700;
+            border-radius: 9999px;
+            transition: transform .15s;
+        }
+
+        .auth-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .auth-btn:disabled {
+            opacity: .55;
+            cursor: wait;
+        }
+
+        .auth-primary {
+            color: #fff;
+            background: linear-gradient(90deg, #ec4899, #8b5cf6);
+        }
+
+        .auth-secondary {
+            color: #334155;
+            background: #fff;
+            border: 2px solid #ede9fe;
+        }
+
+        @keyframes auth-float {
+            50% { transform: translateY(-7px) rotate(3deg); }
+        }
+
+        @keyframes auth-twinkle {
+            50% { transform: scale(.6); opacity: .4; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #auth-modal *, #auth-modal {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
     </style>
 </head>
 
@@ -78,10 +189,15 @@
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                     <span>Đang kết nối Cloud...</span>
                 </div>
+                <button id="account-btn" type="button" onclick="openAuthModal()"
+                    class="text-xs sm:text-sm bg-violet-100 hover:bg-violet-200 text-violet-700 font-semibold px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+                    <span aria-hidden="true">🐣</span>
+                    <span id="account-label" class="hidden sm:inline">Đăng nhập</span>
+                </button>
                 <button onclick="openBossModal()"
                     class="text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5">
                     <i data-lucide="users" class="w-4 h-4"></i>
-                    <span>Quản lý Sếp</span>
+                    <span class="hidden sm:inline">Quản lý Sếp</span>
                 </button>
             </div>
         </div>
@@ -344,12 +460,64 @@
         </div>
     </div>
 
+    <!-- Popup đăng nhập -->
+    <div id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <div class="auth-card">
+            <span class="auth-spark" style="top:22px;left:40px" aria-hidden="true">✨</span>
+            <span class="auth-spark" style="top:60px;right:38px;animation-delay:.6s" aria-hidden="true">💖</span>
+            <button id="auth-close" type="button" onclick="closeAuthModal()" aria-label="Đóng"
+                class="absolute top-3 right-4 text-2xl leading-none text-slate-400 hover:text-pink-500">&times;</button>
+
+            <!-- Linh vật đám mây -->
+            <svg class="auth-mascot" viewBox="0 0 120 90" aria-hidden="true">
+                <path fill="#c4b5fd" d="M30 80C14 80 6 70 6 59c0-10 8-18 18-19C26 22 41 10 59 10c17 0 31 11 35 27 12 1 20 10 20 21 0 13-10 22-24 22Z"/>
+                <circle cx="46" cy="50" r="5" fill="#312e59"/>
+                <circle cx="76" cy="50" r="5" fill="#312e59"/>
+                <circle cx="48" cy="48" r="1.6" fill="#fff"/>
+                <circle cx="78" cy="48" r="1.6" fill="#fff"/>
+                <ellipse cx="33" cy="61" rx="7" ry="4" fill="#f9a8d4"/>
+                <ellipse cx="89" cy="61" rx="7" ry="4" fill="#f9a8d4"/>
+                <path d="M54 60q7 8 14 0" fill="none" stroke="#312e59" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+
+            <h2 id="auth-title" class="text-xl font-bold text-violet-900">Chào bạn nha! 👋</h2>
+            <p id="auth-subtitle" class="text-sm text-slate-500 mt-1 mb-4"></p>
+
+            <div id="auth-login-view" class="space-y-3">
+                <button type="button" id="auth-google" onclick="loginWithGoogle()" class="auth-btn auth-secondary">
+                    <span class="text-blue-600">G</span>&nbsp; Tiếp tục với Google
+                </button>
+                <p class="text-xs text-slate-400">hoặc dùng email</p>
+                <form class="space-y-3" onsubmit="loginWithEmail(event)">
+                    <input id="auth-email" type="email" required autocomplete="username" placeholder="💌 Email"
+                        aria-label="Email" class="auth-input">
+                    <div class="relative">
+                        <input id="auth-password" type="password" required autocomplete="current-password"
+                            placeholder="🔑 Mật khẩu" aria-label="Mật khẩu" class="auth-input" style="padding-right:56px">
+                        <button type="button" onclick="togglePassword(this)"
+                            class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-violet-500">Hiện</button>
+                    </div>
+                    <button type="submit" id="auth-submit" class="auth-btn auth-primary">Đăng nhập 🚀</button>
+                </form>
+                <button type="button" onclick="resetPassword()"
+                    class="text-xs text-violet-500 hover:underline">Quên mật khẩu?</button>
+            </div>
+
+            <div id="auth-account-view" class="hidden space-y-3">
+                <p id="auth-user" class="text-sm font-semibold text-slate-700 break-all"></p>
+                <button type="button" onclick="logout()" class="auth-btn auth-secondary">Đăng xuất 👋</button>
+            </div>
+
+            <p id="auth-message" role="alert" class="text-xs font-medium mt-3 min-h-[1rem]"></p>
+        </div>
+    </div>
+
     <script type="module">
         // ==========================================
         // 1. KHỞI TẠO FIREBASE & ĐỒNG BỘ CLOUD
         // ==========================================
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInWithCustomToken, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import {
             getFirestore,
             doc,
@@ -383,6 +551,9 @@
         let currentImages = []; // Mảng chứa các chuỗi DataURL (base64) của ảnh đang soạn
         let allReports = [];
         let isSavingReport = false; // Khóa chống bấm đúp lưu trùng 2 bản liên tiếp
+        const DEFAULT_BOSSES = [...bosses];
+        let reportsReady = false;    // Đã tải xong báo cáo từ máy chủ chưa
+        let pendingMigration = null; // Dữ liệu ẩn danh chờ chuyển sang tài khoản đăng nhập
 
         function updateCloudStatus(text, isOnline = true) {
             const el = document.getElementById('cloud-status');
@@ -419,21 +590,10 @@
 
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
                 }
 
-                onAuthStateChanged(auth, async (user) => {
-                    currentUser = user;
-                    if (!user) {
-                        updateCloudStatus('Chưa xác thực', false);
-                        return;
-                    }
-
-                    updateCloudStatus('Đã đồng bộ Cloud', true);
-                    await loadBossesFromCloud(user.uid);
-                    subscribeReportsFromCloud(user.uid);
-                });
+                // Không tự tạo tài khoản ẩn danh mới nữa; phiên ẩn danh cũ (nếu còn) vẫn được giữ
+                onAuthStateChanged(auth, handleUserChanged);
             } catch (err) {
                 console.error('Lỗi khởi tạo Firebase:', err);
                 updateCloudStatus('Lỗi kết nối Cloud', false);
@@ -441,11 +601,176 @@
             }
         }
 
+        async function handleUserChanged(user) {
+            if (unsubscribeReports) {
+                unsubscribeReports();
+                unsubscribeReports = null;
+            }
+            currentUser = user;
+
+            // Xóa dữ liệu của phiên trước khỏi màn hình
+            allReports = [];
+            reportsReady = false;
+            bosses = [...DEFAULT_BOSSES];
+            selectedBoss = bosses[0];
+            historyFilterBoss = 'ALL';
+            renderBossSelectors();
+            renderBossManageList();
+            renderHistory();
+            updateAuthUI();
+
+            if (!user) {
+                updateCloudStatus('Chưa đăng nhập', false);
+                openAuthModal();
+                return;
+            }
+
+            updateCloudStatus('Đã đồng bộ Cloud', true);
+            if (user.isAnonymous) {
+                openAuthModal();
+            } else {
+                closeAuthModal();
+                if (pendingMigration) await migrateData(user.uid);
+            }
+            if (currentUser !== user) return;
+            await loadBossesFromCloud(user.uid);
+            if (currentUser !== user) return;
+            subscribeReportsFromCloud(user.uid);
+        }
+
+        // Sao chép (không xóa bản gốc) báo cáo từ tài khoản ẩn danh sang tài khoản vừa đăng nhập
+        async function migrateData(uid) {
+            const { fromUid, reports, bosses: oldBosses } = pendingMigration;
+            pendingMigration = null;
+            try {
+                const snap = await getDoc(getBossesDocRef(uid));
+                const current = snap.exists() && Array.isArray(snap.data().list) ? snap.data().list : [];
+                await setDoc(getBossesDocRef(uid), { list: [...new Set([...current, ...oldBosses])] });
+                for (const report of reports) {
+                    await setDoc(doc(getReportsCollectionRef(uid), report.id), report);
+                }
+                if (reports.length) showToast(`Đã chuyển ${reports.length} báo cáo vào tài khoản của bạn.`, 'success');
+            } catch (err) {
+                console.error(`Lỗi chuyển dữ liệu từ UID ${fromUid}:`, err);
+                alert(`Chưa chuyển được hết báo cáo cũ. Dữ liệu gốc vẫn còn trên Firebase, hãy ghi lại mã này:\n${fromUid}`);
+            }
+        }
+
+        // ---------- Giao diện popup đăng nhập ----------
+        const isLoggedIn = () => !!currentUser && !currentUser.isAnonymous;
+
+        function setAuthMessage(text, isError = true) {
+            const el = document.getElementById('auth-message');
+            el.textContent = text;
+            el.className = `text-xs font-medium mt-3 min-h-[1rem] ${isError ? 'text-rose-500' : 'text-emerald-600'}`;
+        }
+
+        function setPageLocked(locked) {
+            document.querySelectorAll('body > header, body > main').forEach(el => { el.inert = locked; });
+        }
+
+        function updateAuthUI() {
+            const loggedIn = isLoggedIn();
+            const waiting = !!currentUser?.isAnonymous && !reportsReady;
+            document.getElementById('account-label').textContent = loggedIn ? 'Tài khoản' : 'Đăng nhập';
+            document.getElementById('auth-login-view').classList.toggle('hidden', loggedIn);
+            document.getElementById('auth-account-view').classList.toggle('hidden', !loggedIn);
+            document.getElementById('auth-user').textContent = loggedIn ? (currentUser.email || currentUser.displayName || '') : '';
+            document.getElementById('auth-close').classList.toggle('hidden', !currentUser);
+            document.getElementById('auth-google').disabled = waiting;
+            document.getElementById('auth-submit').disabled = waiting;
+            document.getElementById('auth-subtitle').textContent = loggedIn
+                ? 'Bạn đang đăng nhập bằng'
+                : waiting
+                    ? 'Đợi xíu, mình đang tải báo cáo cũ… ⏳'
+                    : 'Đăng nhập để báo cáo không bị lạc mất nè';
+        }
+
+        function openAuthModal() {
+            setAuthMessage('');
+            updateAuthUI();
+            document.getElementById('auth-modal').classList.add('open');
+            setPageLocked(true);
+        }
+
+        function closeAuthModal() {
+            if (!currentUser) return; // Chưa đăng nhập thì chưa được đóng
+            document.getElementById('auth-modal').classList.remove('open');
+            document.getElementById('auth-password').value = '';
+            setPageLocked(false);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.getElementById('auth-modal').classList.contains('open')) closeAuthModal();
+        });
+
+        function togglePassword(btn) {
+            const input = document.getElementById('auth-password');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.textContent = show ? 'Ẩn' : 'Hiện';
+        }
+
+        // ---------- Đăng nhập / đăng xuất ----------
+        async function runLogin(signIn) {
+            if (!auth) return setAuthMessage('Chưa kết nối được máy chủ, bạn tải lại trang nhé.');
+            setAuthMessage('');
+            pendingMigration = currentUser?.isAnonymous
+                ? { fromUid: currentUser.uid, reports: [...allReports], bosses: [...bosses] }
+                : null;
+            try {
+                await signIn();
+            } catch (err) {
+                pendingMigration = null;
+                console.error('Lỗi đăng nhập:', err);
+                const messages = {
+                    'auth/invalid-credential': 'Email hoặc mật khẩu chưa đúng rồi 🥺',
+                    'auth/popup-blocked': 'Trình duyệt đang chặn cửa sổ Google, bạn cho phép popup nhé.',
+                    'auth/popup-closed-by-user': 'Bạn vừa đóng cửa sổ Google.',
+                    'auth/unauthorized-domain': 'Tên miền này chưa được thêm vào Authorized domains của Firebase.',
+                    'auth/too-many-requests': 'Thử nhiều lần quá, bạn đợi một lát nhé.',
+                    'auth/network-request-failed': 'Mất mạng rồi, bạn kiểm tra kết nối nhé.'
+                };
+                setAuthMessage(messages[err.code] || `Đăng nhập chưa được (${err.code || err.message}).`);
+            }
+        }
+
+        function loginWithGoogle() {
+            return runLogin(() => signInWithPopup(auth, new GoogleAuthProvider()));
+        }
+
+        function loginWithEmail(event) {
+            event.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value;
+            return runLogin(() => signInWithEmailAndPassword(auth, email, password));
+        }
+
+        async function resetPassword() {
+            const email = document.getElementById('auth-email').value.trim();
+            if (!email) return setAuthMessage('Bạn nhập email trước đã nha.');
+            try {
+                await sendPasswordResetEmail(auth, email);
+                setAuthMessage('Nếu email đã đăng ký, thư đặt lại mật khẩu sẽ được gửi tới.', false);
+            } catch (err) {
+                setAuthMessage(`Chưa gửi được thư (${err.code || err.message}).`);
+            }
+        }
+
+        async function logout() {
+            document.getElementById('report-content').value = '';
+            currentImages = [];
+            renderImagePreviews();
+            closeZaloBar();
+            await signOut(auth);
+        }
+
         // Tải danh sách sếp từ Firestore
         async function loadBossesFromCloud(uid) {
             if (!currentUser || !firestoreDb) return;
             try {
                 const snap = await getDoc(getBossesDocRef(uid));
+                if (currentUser?.uid !== uid) return; // Đã đổi tài khoản trong lúc tải
                 if (snap.exists() && Array.isArray(snap.data().list) && snap.data().list.length > 0) {
                     bosses = snap.data().list;
                 } else {
@@ -472,6 +797,7 @@
             const q = getReportsCollectionRef(uid);
             unsubscribeReports = onSnapshot(
                 q,
+                { includeMetadataChanges: true },
                 (snapshot) => {
                     const docs = [];
                     snapshot.forEach((docSnap) => {
@@ -487,8 +813,14 @@
                     });
                     allReports = docs.sort((a, b) => b.timestamp - a.timestamp);
                     renderHistory();
+                    if (!reportsReady && !snapshot.metadata.fromCache) {
+                        reportsReady = true;
+                        updateAuthUI();
+                    }
                 },
                 (err) => {
+                    reportsReady = true;
+                    updateAuthUI();
                     console.error('Lỗi lắng nghe dữ liệu báo cáo:', err);
                     updateCloudStatus('Lỗi đồng bộ báo cáo', false);
                     showToast('Không thể đồng bộ lịch sử báo cáo.', 'error');
@@ -1262,6 +1594,13 @@
 
         // Gắn các hàm gọi từ HTML inline event handlers lên window (do script dùng type="module")
         Object.assign(window, {
+            openAuthModal,
+            closeAuthModal,
+            togglePassword,
+            loginWithGoogle,
+            loginWithEmail,
+            resetPassword,
+            logout,
             openBossModal,
             closeBossModal,
             addNewBoss,
