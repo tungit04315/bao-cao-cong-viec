@@ -301,7 +301,7 @@
                     </button>
 
                     <div class="grid grid-cols-2 gap-2.5">
-                        <button onclick="copyMergedImageOnly(currentImages)"
+                        <button onclick="copyMergedImageOnly()"
                             class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-medium py-2.5 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
                             <i data-lucide="layers" class="w-4 h-4"></i>
                             <span>Copy / Tải Ảnh (Tự gộp)</span>
@@ -1461,7 +1461,7 @@
         }
 
         // Nút chỉ copy ảnh (gộp nhiều ảnh)
-        async function copyMergedImageOnly(imagesList) {
+        async function copyMergedImageOnly(imagesList = currentImages) {
             if (!imagesList || imagesList.length === 0) {
                 showToast('Chưa có ảnh nào để copy!', 'error');
                 return;
@@ -1714,6 +1714,7 @@
             closeBossModal,
             addNewBoss,
             removeBoss,
+            removeImage,
             clearForm,
             handleFiles,
             insertTemplate,
