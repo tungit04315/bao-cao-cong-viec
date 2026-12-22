@@ -555,6 +555,7 @@
         const DEFAULT_BOSSES = [...bosses];
         let reportsReady = false;    // Đã tải xong báo cáo từ máy chủ chưa
         let pendingMigration = null; // Dữ liệu ẩn danh chờ chuyển sang tài khoản đăng nhập
+        const uploads = new Map();   // Báo cáo đang lưu / lưu lỗi: id -> { report, percent, failed, timer }
 
         function updateCloudStatus(text, isOnline = true) {
             const el = document.getElementById('cloud-status');
@@ -611,6 +612,8 @@
 
             // Xóa dữ liệu của phiên trước khỏi màn hình
             allReports = [];
+            uploads.forEach(u => clearInterval(u.timer));
+            uploads.clear();
             reportsReady = false;
             bosses = [...DEFAULT_BOSSES];
             selectedBoss = bosses[0];
@@ -851,6 +854,93 @@
                 showToast('Lưu báo cáo lên đám mây thất bại.', 'error');
                 return false;
             }
+        }
+
+        // ---------- Tiến trình lưu (%) ----------
+        // Firestore không báo dung lượng đã tải, nên % là ước lượng theo độ nặng của báo cáo:
+        // chạy chậm dần tới tối đa 95%, chỉ lên 100% khi máy chủ xác nhận đã lưu.
+        async function uploadReport(report) {
+            clearInterval(uploads.get(report.id)?.timer);
+            const upload = { report, percent: 0, failed: false, timer: null };
+            uploads.set(report.id, upload);
+
+            const size = JSON.stringify(report).length;
+            const expectedMs = 800 + size / 200; // khoảng 200KB mỗi giây
+            const startedAt = Date.now();
+            upload.timer = setInterval(() => {
+                const t = (Date.now() - startedAt) / expectedMs;
+                upload.percent = Math.min(95, Math.round(95 * (1 - Math.exp(-2 * t))));
+                paintProgress(report.id);
+            }, 150);
+            renderHistory();
+
+            const saved = await saveReportToDB(report);
+            clearInterval(upload.timer);
+            if (uploads.get(report.id) !== upload) return false; // Đã đổi tài khoản
+
+            if (saved) {
+                upload.percent = 100;
+                paintProgress(report.id);
+                await new Promise(res => setTimeout(res, 400)); // Để kịp thấy 100%
+                uploads.delete(report.id);
+                if (!allReports.some(r => r.id === report.id)) {
+                    allReports = [report, ...allReports];
+                }
+            } else {
+                upload.failed = true;
+            }
+            renderHistory();
+            return saved;
+        }
+
+        function paintProgress(id) {
+            const upload = uploads.get(id);
+            const card = document.querySelector(`[data-upload="${id}"]`);
+            if (!upload || !card) return;
+            card.querySelector('[data-percent]').textContent = `${upload.percent}%`;
+            card.querySelector('[data-bar]').style.width = `${upload.percent}%`;
+            card.querySelector('[data-label]').textContent = navigator.onLine ? 'Đang lưu lên Cloud…' : 'Mất mạng, đang chờ kết nối…';
+        }
+
+        function uploadOverlay(id) {
+            const upload = uploads.get(id);
+            if (upload.failed) {
+                return `
+                    <div class="absolute inset-0 z-10 rounded-xl bg-white/90 flex flex-col items-center justify-center gap-2 px-4 text-center">
+                        <p class="text-xs font-bold text-red-600">Lưu chưa thành công</p>
+                        <div class="flex gap-2">
+                            <button onclick="retryUpload('${id}')" class="bg-blue-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Thử lại</button>
+                            <button onclick="discardUpload('${id}')" class="bg-slate-200 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-lg cursor-pointer">Bỏ</button>
+                        </div>
+                    </div>`;
+            }
+            return `
+                <div class="absolute inset-0 z-10 rounded-xl bg-white/80 cursor-wait flex flex-col items-center justify-center gap-1.5 px-6">
+                    <span data-percent class="text-xl font-bold text-blue-600">${upload.percent}%</span>
+                    <div class="w-full h-1.5 rounded-full bg-blue-100 overflow-hidden">
+                        <div data-bar class="h-full bg-blue-600 transition-all" style="width:${upload.percent}%"></div>
+                    </div>
+                    <span data-label class="text-[11px] font-medium text-slate-600">Đang lưu lên Cloud…</span>
+                </div>`;
+        }
+
+        async function retryUpload(id) {
+            const upload = uploads.get(id);
+            if (upload && await uploadReport(upload.report)) {
+                showToast('Đã lưu báo cáo thành công!', 'success');
+            }
+        }
+
+        function discardUpload(id) {
+            uploads.delete(id);
+            allReports = allReports.filter(r => r.id !== id);
+            renderHistory();
+        }
+
+        // Chặn bấm lưu lại đúng báo cáo đang tải lên
+        function isUploading(boss, content, images) {
+            return [...uploads.values()].some(u => !u.failed && u.report.boss === boss &&
+                u.report.content === content.trim() && u.report.images.join() === images.join());
         }
 
         // Xóa 1 báo cáo trên Firestore
@@ -1287,13 +1377,17 @@
                 return;
             }
 
+            if (!currentUser) return showToast('Bạn đăng nhập trước đã nhé.', 'error');
+            if (isUploading(selectedBoss, content, currentImages)) {
+                showToast('Báo cáo này đang được lưu, đợi xíu nhé.', 'info');
+                return;
+            }
+
             isSavingReport = true;
             try {
                 const now = new Date();
                 const timeStr = getFormattedDateTime(now);
                 const fullText = formatReportText(selectedBoss, timeStr, content);
-
-                // 1. Lưu lên Cloud
                 const reportObj = {
                     id: 'rep_' + Date.now(),
                     boss: selectedBoss,
@@ -1302,21 +1396,22 @@
                     content: content.trim(),
                     images: [...currentImages]
                 };
-                const saved = await saveReportToDB(reportObj);
-                if (!saved) return;
 
-                // 2. Copy phần Text + Thời gian trước
-                await copyTextToClipboard(fullText);
+                // 1. Copy chữ ngay khi bấm (không phải chờ mạng)
+                const copied = await copyTextToClipboard(fullText);
 
-                // 3. Xử lý nếu có ảnh đính kèm
-                if (currentImages.length > 0) {
-                    const imagesSnapshot = [...currentImages];
-                    showZaloAssistantBar(imagesSnapshot);
-                    showToast('Đã lưu & Copy Chữ! Hãy dán vào Zalo rồi bấm Copy Ảnh ở thanh dưới.', 'success');
+                // 2. Có ảnh thì hiện thanh copy ảnh
+                if (reportObj.images.length > 0) {
+                    showZaloAssistantBar(reportObj.images);
                 } else {
                     closeZaloBar();
-                    showToast(`Đã lưu & Copy báo cáo (${timeStr})! Dán ngay vào Zalo.`, 'success');
                 }
+                if (copied) showToast('Đã copy chữ! Đang lưu báo cáo…', 'info');
+
+                // 3. Lưu lên Cloud, thẻ bên phải hiện % đến khi xong
+                uploadReport(reportObj).then(saved => {
+                    if (saved) showToast(`Đã lưu báo cáo thành công (${timeStr})!`, 'success');
+                });
             } finally {
                 setTimeout(() => { isSavingReport = false; }, 800);
             }
@@ -1390,6 +1485,11 @@
                 showToast('Nội dung và ảnh đều đang trống!', 'error');
                 return;
             }
+            if (!currentUser) return showToast('Bạn đăng nhập trước đã nhé.', 'error');
+            if (isUploading(selectedBoss, content, currentImages)) {
+                showToast('Báo cáo này đang được lưu, đợi xíu nhé.', 'info');
+                return;
+            }
             isSavingReport = true;
             try {
                 const now = new Date();
@@ -1401,10 +1501,9 @@
                     content: content.trim(),
                     images: [...currentImages]
                 };
-                const saved = await saveReportToDB(reportObj);
-                if (saved) {
-                    showToast('Đã lưu báo cáo lên đám mây!', 'success');
-                }
+                uploadReport(reportObj).then(saved => {
+                    if (saved) showToast('Đã lưu báo cáo thành công!', 'success');
+                });
             } finally {
                 setTimeout(() => { isSavingReport = false; }, 800);
             }
@@ -1416,9 +1515,15 @@
         function renderHistory() {
             const listEl = document.getElementById('history-list');
             const keyword = document.getElementById('search-input').value.toLowerCase().trim();
-            document.getElementById('total-history-badge').textContent = allReports.length;
+            // Gộp cả báo cáo đang lưu / lưu lỗi (chưa có trong dữ liệu Cloud)
+            const items = [...allReports];
+            uploads.forEach((u, id) => {
+                if (!items.some(r => r.id === id)) items.push(u.report);
+            });
+            items.sort((a, b) => b.timestamp - a.timestamp);
+            document.getElementById('total-history-badge').textContent = items.filter(r => !uploads.has(r.id)).length;
 
-            const filtered = allReports.filter(item => {
+            const filtered = items.filter(item => {
                 const matchBoss = historyFilterBoss === 'ALL' || item.boss === historyFilterBoss;
                 const matchKey = !keyword ||
                     item.content.toLowerCase().includes(keyword) ||
@@ -1442,7 +1547,9 @@
             }
 
             listEl.innerHTML = filtered.map(item => `
-                <div class="border border-slate-200 hover:border-blue-300 rounded-xl p-3.5 bg-slate-50/50 hover:bg-white transition space-y-2.5">
+                <div ${uploads.has(item.id) ? `data-upload="${item.id}"` : ''} class="relative">
+                ${uploads.has(item.id) ? uploadOverlay(item.id) : ''}
+                <div ${uploads.has(item.id) ? 'inert' : ''} class="border border-slate-200 hover:border-blue-300 rounded-xl p-3.5 bg-slate-50/50 hover:bg-white transition space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
                             <span class="text-xs font-bold bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-md">
@@ -1478,6 +1585,7 @@
                             Sửa lại
                         </button>
                     </div>
+                </div>
                 </div>
             `).join('');
 
@@ -1620,7 +1728,9 @@
             viewImage,
             confirmDeleteReport,
             reCopyHistoryItem,
-            loadHistoryToForm
+            loadHistoryToForm,
+            retryUpload,
+            discardUpload
         });
 
         // ==========================================
